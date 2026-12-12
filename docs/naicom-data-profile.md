@@ -88,3 +88,14 @@ Re-running replaces the NAICOM lists but never overwrites existing mappings. Aft
 - Currencies: Elite uses NGN (24,566) and USD (23), both valid NAICOM codes, so no mapping is needed.
 - Vehicle models (NAICOM "make") are not pre-matched; the motor mapper will match them per brand.
 - The manual-entry screen rejects a NAICOM code that is not in the published list, because UAT does not validate state codes.
+
+## Motor dry run (2026-12-12, `php artisan naicom:dry-run-motor`)
+21,570 approved motor vehicles, nothing sent. None is ready. 11,377 have complete policy and vehicle data if customer gaps are ignored.
+
+Errors by vehicle: no NIN 19,438; no state 19,313; no birthday 18,898; vehicle make (model line) unmapped 9,484; no gender 8,995; brand unmapped 3,330; broker business without broker code 2,269; corporate without CAC or sector 2,116; invalid registration 423 (mostly a chassis number in the name field); invalid phone 237.
+
+Warnings on all vehicles (code lists not supplied): vehicle type, premium frequency, policy status, cover scope, benefit codes.
+
+Assumptions in the payload, to confirm with NAICOM: one item per vehicle; sumAtRisk = vehicle sum insured; totalPeriodicPremium and totalPremiumExpectedCurrentYear = the vehicle's total premium; vehicleValue only sent for comprehensive.
+
+`--save` with `--policy=` or `--limit=` stores payloads in the ledger as dry runs, visible in the admin panel. They are never sent.

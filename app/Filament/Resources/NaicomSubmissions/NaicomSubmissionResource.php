@@ -16,6 +16,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -99,6 +100,7 @@ class NaicomSubmissionResource extends Resource
                 TextColumn::make('type')->badge()->sortable(),
                 TextColumn::make('reference')->searchable(),
                 TextColumn::make('status')->badge()->color(fn ($state) => $state->color())->sortable(),
+                IconColumn::make('dry_run')->label('Dry run')->boolean(),
                 TextColumn::make('attempts')->numeric()->sortable(),
                 TextColumn::make('error_message')->limit(50)->toggleable(),
                 TextColumn::make('last_attempt_at')->dateTime()->sortable()->toggleable(),
