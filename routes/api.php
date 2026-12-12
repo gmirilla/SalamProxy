@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\NaicomController;
 use App\Http\Controllers\ProxyController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,10 @@ Route::middleware(['proxy.auth', 'throttle:60,1'])->group(function () {
     // ── Elite Policy Risk Update ─────────────────────────────
     Route::post('/elite/policy/risk/cert-airworthiness', [ProxyController::class, 'updatePolicyRiskAirworthiness']);
     Route::post('/elite/policy/risk/cert-airworthiness/batch', [ProxyController::class, 'updatePolicyRiskAirworthinessBatch']);
+
+    // ── NAICOM (allowlisted passthrough, managed token) ─────
+    Route::match(['get', 'post', 'put'], '/naicom/{path}', [NaicomController::class, 'forward'])
+        ->where('path', '.*');
 
     // ── Add other blocked API routes here ───────────────────
 
