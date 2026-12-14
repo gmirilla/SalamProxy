@@ -32,3 +32,8 @@
 ## Not yet verified
 - Migrations have only run on SQLite (tests). They use plain column types, but run them on MySQL before deploying.
 - Nothing has been tested against live NAICOM UAT.
+
+## Needs customer data queue (built 2026-12-12)
+- `php artisan naicom:refresh-data-gaps` rebuilds `naicom_customer_gaps` from approved motor policies (Elite is read-only). Data is fixed in Odoo, then refreshed with the "Refresh from Odoo" button (Operations and IT) or the command. Schedule it nightly on the VPS.
+- Admin panel "Needs customer data": all roles view (masked), reveal is logged; Operations and IT can export CSV (logged in `pii_access_logs`). Export permission is an assumption to confirm.
+- The app database now holds customer name, phone and email for the queued customers: restrict and back it up accordingly.

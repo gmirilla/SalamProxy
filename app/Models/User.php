@@ -37,4 +37,16 @@ class User extends Authenticatable implements FilamentUser
     {
         return in_array($this->role, Role::canRetry(), true);
     }
+
+    /** Rebuild the customer-data queue from Odoo. */
+    public function canRefreshCustomerData(): bool
+    {
+        return in_array($this->role, [Role::Operations, Role::It], true);
+    }
+
+    /** Bulk export of customer contact details. */
+    public function canExportCustomerData(): bool
+    {
+        return in_array($this->role, [Role::Operations, Role::It], true);
+    }
 }
