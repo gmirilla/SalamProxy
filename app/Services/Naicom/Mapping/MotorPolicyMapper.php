@@ -66,9 +66,11 @@ class MotorPolicyMapper
         $usage || $add('assetMotor.vehicleUsage', 'unmapped');
         $type = NaicomCodeMap::lookup('VEHICLE_TYPE', trim((string) ($risk->type_name ?? '')));
         $type || $add('assetMotor.vehicleType', 'code_list_needed', 'warning');
-        foreach (['policy.premiumFrequency', 'policy.policyStatus', 'policyMotor.coverScope'] as $f) {
-            $add($f, 'code_list_needed', 'warning');
-        }
+        // UAT rejects the item without these two. Their codes are not published, so they come from code maps.
+        $frequency = NaicomCodeMap::lookup('PREMIUM_FREQUENCY', $policy->product_code ?? null);
+        $frequency || $add('policy.premiumFrequency', 'unmapped');
+        $scope = NaicomCodeMap::lookup('COVER_SCOPE', $policy->product_code ?? null);
+        $scope || $add('policyMotor.coverScope', 'unmapped');
 
         $broker = str_starts_with((string) ($policy->business_type ?? ''), 'broker');
         $intermediary = $broker ? NaicomCodeMap::lookup('INTERMEDIARY', (string) ($policy->referral_partner ?? '')) : null;
@@ -77,7 +79,7 @@ class MotorPolicyMapper
         $benefits = [];
         foreach ($covers as $c) {
             $code = NaicomCodeMap::lookup('BENEFIT', (string) $c->cover_id);
-            $code || $add('policyBenefitList.benefitCode', 'code_list_needed', 'warning');
+            $code || $add('policyBenefitList.benefitCode', 'unmapped');
             $benefits[] = [
                 'benefitCode' => $code,
                 'benefitDescription' => $c->cover_name,
@@ -87,7 +89,7 @@ class MotorPolicyMapper
                 'coverEndOn' => $date($policy->date_to ?? null),
             ];
         }
-        $benefits || $add('policyBenefitList', 'no_covers', 'warning');
+        $benefits || $add('policyBenefitList', 'no_covers');
 
         $premium = (float) ($risk->total_premium_currency ?? 0);
         $sum = (float) ($risk->total_si_currency ?? 0);
@@ -116,16 +118,20 @@ class MotorPolicyMapper
                 'policyNo' => $policy->policy_no ?? null,
                 'productCode' => $productCode,
                 'currency' => $policy->currency ?? null,
+                'premiumFrequency' => $frequency,
+                'policyStatus' => 'A', // only approved policies are read; 'A' as seen on UAT records
                 'coverStartOn' => $date($policy->date_from ?? null),
                 'coverEndOn' => $date($policy->date_to ?? null),
                 'createdOn' => $date($policy->create_date ?? null),
                 'coInsured' => str_contains((string) ($policy->business_type ?? ''), 'coinsurance'),
-                'intermediaryType' => $broker ? 'B' : null,
+                'intermediaryType' => $broker ? 'B' : 'D', // D = direct, as seen on UAT records
                 'intermediaryCode' => $intermediary,
                 'sumAtRisk' => $sum,
                 'totalPeriodicPremium' => $premium,
                 'totalPremiumExpectedCurrentYear' => $premium,
             ],
+            // NAICOM rejects the item without this block. motorAssetNo = registration is an assumption.
+            'policyMotor' => ['motorAssetNo' => $reg, 'coverScope' => $scope],
             'policyBenefitList' => $benefits,
         ];
 

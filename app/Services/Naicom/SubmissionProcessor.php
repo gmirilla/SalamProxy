@@ -21,12 +21,26 @@ class SubmissionProcessor
         try {
             $res = $this->client->request($s->method, $s->endpoint, [], $s->payload);
             $body = $res->json() ?? ['raw' => mb_substr($res->body(), 0, 2000)];
-            $ok = $res->successful();
+            // Writes answer with their own result code ("00" = success); don't trust the HTTP status alone.
+            $ok = $res->successful() && (! isset($body['code']) || (string) $body['code'] === '00');
+            $status = $ok ? SubmissionStatus::Submitted : SubmissionStatus::Failed;
+            $error = $ok ? null : (string) ($body['message'] ?? 'HTTP '.$res->status());
+
+            // Bulk uploads answer with counts instead: only "all succeeded" is a success.
+            if ($ok && isset($body['totalProcessed'])) {
+                [$done, $good, $bad] = [(int) $body['totalProcessed'], (int) ($body['totalSuccess'] ?? 0), (int) ($body['totalFail'] ?? 0)];
+                if ($bad > 0 || $done === 0 || $good < $done) {
+                    $status = $bad > 0 ? SubmissionStatus::Failed : SubmissionStatus::Unconfirmed;
+                    $error = "Bulk result: $done processed, $good succeeded, $bad failed";
+                    $ok = false;
+                }
+            }
+
             $s->forceFill([
                 'http_status' => $res->status(),
                 'response' => $body,
-                'status' => $ok ? SubmissionStatus::Submitted : SubmissionStatus::Failed,
-                'error_message' => $ok ? null : mb_substr((string) ($body['message'] ?? 'HTTP '.$res->status()), 0, 1000),
+                'status' => $status,
+                'error_message' => $error === null ? null : mb_substr($error, 0, 1000),
                 'submitted_at' => $ok ? now() : $s->submitted_at,
             ])->save();
 

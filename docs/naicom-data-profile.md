@@ -102,3 +102,42 @@ Assumptions in the payload, to confirm with NAICOM: one item per vehicle; sumAtR
 
 ## Customer-data queue widened to all classes (2026-12-14)
 22,425 insureds with approved policies need data (7,222 with an unexpired policy). 18,904 hold a motor policy; 3,521 hold none.
+
+## UAT motor direct upload test (2026-12-14)
+Synthetic vehicle and policy, test identity only. Flow: `POST v1/batch/generate/POLICY_MOTOR` then `POST v2/policy/bulk/motor/{requestId}`. Recorded in the ledger (failed attempts, ids 6-10).
+
+NAICOM's validation asked for these in turn: `policyMotor`, `benefitCode`, `premiumFrequency`, `coverScope`. With `MTP`, `7`, `TP`, status `A` and intermediaryType `D` it passed field validation and failed on **"Not enough money left in Brown Card Wallet"**. No policy was created.
+
+Unverified values: premiumFrequency `7` (copied from a group life policy, meaning unknown), coverScope `TP` (a guess; NAICOM may not validate it). `MTP`, `A` and `D` were seen on UAT records. These are not seeded: enter confirmed values under "NAICOM code maps" (BENEFIT, COVER_SCOPE, PREMIUM_FREQUENCY). Until then the dry run reports them as errors.
+
+## UAT fire upload test (2026-12-14)
+`POST v2/policy/bulk/building` (one policy per call, no batch id), product PR424, synthetic building, test identity. Ledger ids 11-15, all failed, no policy created (checked by policy number).
+
+- `assetBuilding.locationTown` is required (NAICOM town code; Lagos 654 used).
+- Then HTTP 500 on every attempt: `not-null property references a null or transient value: ...PolicyBuildingEntity.buildingAssetNo`. The published schema has no such field. Tried it in `assetBuilding`, `policyBuilding`, `policy` and at top level, plus `assetNo`, `assetBuildingNo`, `buildingNo`; the server ignored all of them. **Blocked: needs NAICOM.**
+- The Brown Card Wallet check seen on motor was not reached.
+- No fire mapper has been built yet; this payload was written by hand.
+- Retried with `buildingAssetNo = B1` in every location above (ledger id 16): same HTTP 500, no policy created. The value is not the problem; the server does not read the field.
+
+## UAT marine cargo upload: SUCCESS (2026-12-14)
+`POST v2/policy/bulk/marine-cargo` (one policy per call), PR422, synthetic shipment, test client. Ledger id 17.
+Response `code 00`, `regPolicyNo 260000037*1` (client PIN plus a sequence), confirmed by `v1/policy/search?policyNo=`.
+
+Accepted values: premiumFrequency `7`, policyStatus `A`, intermediaryType `D`, benefitCode `BASIC_BENEFIT`, coverScope `A`, `waterVesselAssetNo` `B1` (no registration needed), port names as free text. Acceptance does not show these are correct codes: confirm them before production.
+No wallet check applied to marine cargo.
+
+## UAT receipt test: UNCONFIRMED (2026-12-14)
+`POST v1/batch/generate/RECEIPT` then `v2/policy/bulk/receipt/{requestId}` for `260000037*1` (ledger id 18, batch RCPT2, receiptPurpose `P` is a guess). HTTP 200 with `totalProcessed 1, totalSuccess 0, totalFail 0, largeData true`. The collection has no receipt search and no batch-status call, so the API cannot confirm it. Check the NAICOM portal. The ledger now marks such results `unconfirmed`, with no retry.
+
+## UAT cargo + receipt with annual frequency (2026-12-14)
+- The portal shows `7` as "7" and no receipt for `260000037*1`: the API appears to store free text for premiumFrequency without validating it. Our own code maps must hold the correct values.
+- New cargo policy, `premiumFrequency "Annual"`, 12-month cover: accepted, `260000037*2` (ledger 19).
+- Receipt against it (ledger 20, batch RCPT3): same result as before (processed 1, succeeded 0, failed 0). Check the portal.
+
+## UAT group life upload: SUCCESS (2026-12-14)
+`POST v2/policy/bulk/group-life`, PR102, benefit `GRL`, one member (the test identity, as both policyholder and member), frequency `Annual`, memberStatus `A`. Ledger 21, `regPolicyNo 260000037*3`, confirmed by policy search. Member records are not confirmed: check the portal. A corporate policyholder was not tested (no `sector` codes).
+
+## UAT claim test: not recorded (2026-12-14)
+`POST v1/batch/generate/CLAIM` then `v1/claim/bulk/{requestId}` against `260000037*2` (ledger 22, batch CL4). claimType `Partial` and claimCause `Accident` are guesses. HTTP 200, processed 1, succeeded 0, failed 0; `v1/claim/search` does not show it, and shows no claims at all for our account.
+
+Pattern: every batch upload (`{requestId}` endpoints: receipts RCPT2/RCPT3, claim CL4) returns this and nothing appears. Single-call uploads (marine cargo, group life) succeed. Hypothesis: UAT batch processing is not completing, or it drops rows silently. Ask NAICOM.

@@ -70,6 +70,36 @@ class NaicomLedgerTest extends TestCase
         $this->assertSame('bad nin', $s->error_message);
     }
 
+    public function test_http_200_with_an_error_code_is_a_failure(): void
+    {
+        config(['naicom.client_id' => 'id', 'naicom.client_secret' => 's']);
+        Cache::flush();
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 't']),
+            '*/check-exist' => Http::response(['code' => '99', 'message' => 'rejected']),
+        ]);
+
+        $s = app(SubmissionProcessor::class)->process($this->submission(['status' => 'pending']));
+
+        $this->assertSame(SubmissionStatus::Failed, $s->status);
+        $this->assertSame('rejected', $s->error_message);
+    }
+
+    public function test_bulk_counts_decide_the_status(): void
+    {
+        config(['naicom.client_id' => 'id', 'naicom.client_secret' => 's']);
+        Cache::flush();
+        $bulk = fn (int $ok, int $fail) => Http::response(['totalProcessed' => 1, 'totalSuccess' => $ok, 'totalFail' => $fail]);
+        Http::fake([
+            '*/auth/login' => Http::response(['token' => 't']),
+            '*/check-exist' => Http::sequence()->pushResponse($bulk(1, 0))->pushResponse($bulk(0, 1))->pushResponse($bulk(0, 0)),
+        ]);
+
+        foreach ([SubmissionStatus::Submitted, SubmissionStatus::Failed, SubmissionStatus::Unconfirmed] as $expected) {
+            $this->assertSame($expected, app(SubmissionProcessor::class)->process($this->submission(['status' => 'pending']))->status);
+        }
+    }
+
     public function test_only_operations_and_it_can_retry(): void
     {
         foreach ([Role::Operations, Role::It] as $r) {

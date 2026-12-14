@@ -19,6 +19,9 @@ class NaicomMotorMapperTest extends TestCase
         config(['naicom.company_code' => 'C01']);
         $this->seed(NaicomUatProductMapSeeder::class);
         app(CodeMatcher::class)->usage();
+        foreach (['BENEFIT' => ['5', 'MTP'], 'COVER_SCOPE' => ['010101', 'TP'], 'PREMIUM_FREQUENCY' => ['010101', '7']] as $list => [$local, $naicom]) {
+            NaicomCodeMap::create(['list' => $list, 'local_value' => $local, 'naicom_value' => $naicom]);
+        }
         NaicomCodeMap::create(['list' => 'NIGERIAN_STATES', 'local_value' => 'LAG', 'naicom_value' => 'LAG']);
         NaicomCodeMap::create(['list' => 'VEHICLE_BRAND', 'local_value' => 'toyota', 'naicom_value' => '1']);
         DB::table('naicom_codes')->insert(['list' => 'VEHICLE_MAKE', 'code' => '77', 'name' => 'Corolla', 'parent_code' => '1']);
@@ -45,7 +48,9 @@ class NaicomMotorMapperTest extends TestCase
         $this->assertSame('LAG', $p['client']['addressState']);
         $this->assertSame('2026-12-31T00:00:00Z', $p['policy']['coverEndOn']);
         $this->assertArrayNotHasKey('vehicleValue', $p['assetMotor'], 'third party sum insured is not a vehicle value');
-        $this->assertArrayNotHasKey('intermediaryType', $p['policy']);
+        $this->assertSame(['D', 'A', '7'], [$p['policy']['intermediaryType'], $p['policy']['policyStatus'], $p['policy']['premiumFrequency']]);
+        $this->assertSame('TP', $p['policyMotor']['coverScope']);
+        $this->assertSame('MTP', $p['policyBenefitList'][0]['benefitCode']);
     }
 
     public function test_gaps_are_reported_not_guessed(): void

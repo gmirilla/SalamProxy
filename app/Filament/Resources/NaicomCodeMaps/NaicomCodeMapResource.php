@@ -33,7 +33,8 @@ class NaicomCodeMapResource extends Resource
 
     public const LISTS = ['PRODUCT' => 'Product', 'NIGERIAN_STATES' => 'Nigerian states', 'GENDER' => 'Gender',
         'NATIONALITY' => 'Nationality', 'VEHICLE_BRAND' => 'Vehicle brand',
-        'VEHICLE_USAGE' => 'Vehicle usage', 'SECTOR' => 'Sector', 'CLIENT_TYPE' => 'Client type'];
+        'VEHICLE_USAGE' => 'Vehicle usage', 'SECTOR' => 'Sector', 'BENEFIT' => 'Benefit (Elite cover id)', 'COVER_SCOPE' => 'Cover scope (by product code)',
+        'PREMIUM_FREQUENCY' => 'Premium frequency (by product code)', 'VEHICLE_TYPE' => 'Vehicle type', 'INTERMEDIARY' => 'Broker (Elite partner id)', 'CLIENT_TYPE' => 'Client type'];
 
     private static function isIt(): bool
     {
