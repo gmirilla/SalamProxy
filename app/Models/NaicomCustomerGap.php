@@ -22,6 +22,12 @@ class NaicomCustomerGap extends Model
     }
 
     /** @return list<string> */
+    public function classList(): array
+    {
+        return array_values(array_filter(explode(',', (string) $this->classes)));
+    }
+
+    /** @return list<string> */
     public function missingLabels(): array
     {
         return array_values(array_map(fn ($f) => self::FIELDS[$f] ?? $f, array_filter(explode(',', $this->missing))));

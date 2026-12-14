@@ -9,6 +9,7 @@ use App\Models\NaicomCustomerGap;
 use App\Models\PiiAccessLog;
 use App\Models\User;
 use App\Services\Naicom\CustomerGapBuilder;
+use App\Services\Naicom\CustomerPolicies;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -32,7 +33,7 @@ class NaicomCustomerGapTest extends TestCase
         NaicomCodeMap::create(['list' => 'NIGERIAN_STATES', 'local_value' => 'LAG', 'naicom_value' => 'LAG']);
         $complete = ['id' => 1, 'name' => 'Full Person', 'firstname' => 'Full', 'lastname' => 'Person', 'is_company' => false,
             'gender' => 'male', 'dob' => '1990-01-01', 'x_national_Id_number' => '12345678901', 'phone' => '08031234567',
-            'state_code' => 'LAG', 'vehicles' => 1, 'next_expiry' => null];
+            'state_code' => 'LAG', 'vehicles' => 1, 'policies' => 2, 'classes' => 'Fire,Motor', 'next_expiry' => null];
         app(CustomerGapBuilder::class)->rebuild([
             (object) $complete,
             (object) (['id' => 2, 'name' => 'Zed Quux', 'firstname' => 'Zed', 'lastname' => 'Quux', 'x_national_Id_number' => null, 'vehicles' => 3] + $complete),
@@ -83,6 +84,36 @@ class NaicomCustomerGapTest extends TestCase
         $this->actingAs($this->userWith(Role::Operations));
         Livewire::test(ListNaicomCustomerGaps::class)->callAction('refresh')->assertNotified('Refresh failed');
         $this->assertSame(1, NaicomCustomerGap::count());
+    }
+
+    public function test_any_role_can_view_a_customers_policies_and_it_is_logged(): void
+    {
+        $this->build();
+        $policy = (object) [
+            'policy_no' => 'POL/FIRE/1', 'class' => 'Fire', 'product' => '{"en_US":"Fire and Perils"}', 'date_from' => '2026-01-01',
+            'date_to' => '2026-12-31', 'currency' => 'NGN', 'premium' => 1500, 'vehicles' => 0,
+        ];
+        $this->mock(CustomerPolicies::class)->shouldReceive('approved')->atLeast()->once()->with(2)->andReturn([$policy]);
+        $html = view('filament.customer-policies', ['policies' => [$policy], 'failed' => false])->render();
+        foreach (['POL/FIRE/1', 'Fire and Perils', '1,500.00'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $this->actingAs($this->userWith(Role::Audit));
+
+        Livewire::test(ListNaicomCustomerGaps::class)
+            ->mountTableAction('policies', NaicomCustomerGap::first());
+        $this->assertSame(['view_policies'], PiiAccessLog::pluck('action')->all());
+    }
+
+    public function test_classes_are_stored_for_filtering(): void
+    {
+        $this->build();
+        $this->assertSame(['Fire', 'Motor'], NaicomCustomerGap::first()->classList());
+        Livewire::test(ListNaicomCustomerGaps::class);
+        $this->actingAs($this->userWith(Role::It));
+        Livewire::test(ListNaicomCustomerGaps::class)
+            ->filterTable('class', 'Fire')->assertCanSeeTableRecords(NaicomCustomerGap::all())
+            ->filterTable('class', 'Marine')->assertCanNotSeeTableRecords(NaicomCustomerGap::all());
     }
 
     public function test_csv_cells_cannot_start_a_formula(): void

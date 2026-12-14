@@ -14,7 +14,7 @@ class CustomerGapBuilder
     /**
      * Replaces the queue with the gaps in $rows.
      *
-     * @param  iterable<object>  $rows  insured partner rows, plus state_code, vehicles, next_expiry
+     * @param  iterable<object>  $rows  insured partner rows, plus state_code, policies, vehicles, classes, next_expiry
      * @return int customers with at least one gap
      */
     public function rebuild(iterable $rows): int
@@ -43,6 +43,8 @@ class CustomerGapBuilder
                 'email' => mb_substr((string) ($row->email ?? ''), 0, 190) ?: null,
                 'missing' => ','.implode(',', array_keys($missing)).',',
                 'vehicles' => (int) ($row->vehicles ?? 0),
+                'policies' => (int) ($row->policies ?? 0),
+                'classes' => ','.mb_substr((string) ($row->classes ?? ''), 0, 498).',',
                 'next_expiry' => isset($row->next_expiry) ? substr((string) $row->next_expiry, 0, 10) : null,
                 'refreshed_at' => $now,
             ];

@@ -49,11 +49,11 @@ class ListNaicomCustomerGaps extends ListRecords
 
                     return response()->streamDownload(function () use ($query) {
                         $out = fopen('php://output', 'w');
-                        fputcsv($out, ['Odoo ID', 'Name', 'Phone', 'Email', 'Type', 'Needed', 'Vehicles', 'Next expiry'], escape: '');
+                        fputcsv($out, ['Odoo ID', 'Name', 'Phone', 'Email', 'Type', 'Needed', 'Classes', 'Policies', 'Vehicles', 'Next expiry'], escape: '');
                         foreach ($query->lazy() as $r) {
                             fputcsv($out, array_map(self::safeCell(...), [
                                 $r->partner_id, $r->name, $r->phone, $r->email, $r->client_type,
-                                implode('; ', $r->missingLabels()), $r->vehicles, $r->next_expiry?->format('Y-m-d'),
+                                implode('; ', $r->missingLabels()), implode('; ', $r->classList()), $r->policies, $r->vehicles, $r->next_expiry?->format('Y-m-d'),
                             ]), escape: '');
                         }
                         fclose($out);

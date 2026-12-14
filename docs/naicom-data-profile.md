@@ -99,3 +99,6 @@ Warnings on all vehicles (code lists not supplied): vehicle type, premium freque
 Assumptions in the payload, to confirm with NAICOM: one item per vehicle; sumAtRisk = vehicle sum insured; totalPeriodicPremium and totalPremiumExpectedCurrentYear = the vehicle's total premium; vehicleValue only sent for comprehensive.
 
 `--save` with `--policy=` or `--limit=` stores payloads in the ledger as dry runs, visible in the admin panel. They are never sent.
+
+## Customer-data queue widened to all classes (2026-12-14)
+22,425 insureds with approved policies need data (7,222 with an unexpired policy). 18,904 hold a motor policy; 3,521 hold none.
