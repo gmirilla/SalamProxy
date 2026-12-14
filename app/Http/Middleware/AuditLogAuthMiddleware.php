@@ -9,9 +9,14 @@ class AuditLogAuthMiddleware
 {
     public function handle(Request $request, Closure $next)
     {
+        $username = (string) config('proxy.audit_log.username');
+        $password = (string) config('proxy.audit_log.password');
+
+        // Fail closed: with nothing configured, nobody gets in.
         if (
-            $request->getUser() !== env('AUDIT_LOG_USERNAME')
-            || $request->getPassword() !== env('AUDIT_LOG_PASSWORD')
+            $username === '' || $password === ''
+            || ! hash_equals($username, (string) $request->getUser())
+            || ! hash_equals($password, (string) $request->getPassword())
         ) {
             return response('Unauthorized', 401)
                 ->header('WWW-Authenticate', 'Basic realm="Elite Update Log"');

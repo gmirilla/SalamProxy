@@ -26,4 +26,18 @@ return [
         'password' => env('eMCR_PASSWORD'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Elite Update Log viewer (HTTP Basic auth)
+    |--------------------------------------------------------------------------
+    |
+    | Both must be set, otherwise /elite/updates stays locked.
+    |
+    */
+
+    'audit_log' => [
+        'username' => env('AUDIT_LOG_USERNAME'),
+        'password' => env('AUDIT_LOG_PASSWORD'),
+    ],
+
 ];
