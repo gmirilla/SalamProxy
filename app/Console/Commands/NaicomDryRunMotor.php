@@ -25,6 +25,7 @@ class NaicomDryRunMotor extends Command
             return self::FAILURE;
         }
 
+        $mappingVersion = \App\Models\NaicomMappingProfile::active('client')->version;
         $total = $ready = $riskReady = 0;
         $counts = [];
         foreach ($source->risks($this->option('policy'), (int) $this->option('limit')) as [$policy, $risk, $partner, $covers]) {
@@ -43,7 +44,7 @@ class NaicomDryRunMotor extends Command
                     [
                         'type' => 'policy_motor', 'subject_table' => 'epgi_policy_risk', 'subject_id' => $risk->risk_id,
                         'reference' => $policy->policy_no, 'status' => SubmissionStatus::Pending, 'dry_run' => true,
-                        'method' => 'POST', 'endpoint' => 'v2/policy/bulk/motor/{requestId}', 'payload' => $payload,
+                        'method' => 'POST', 'endpoint' => 'v2/policy/bulk/motor/{requestId}', 'payload' => $payload, 'mapping_version' => $mappingVersion,
                         'error_message' => implode('; ', array_map(fn ($i) => "{$i['field']} {$i['code']}", $errors)) ?: null,
                     ]
                 );

@@ -39,7 +39,6 @@ class MotorPolicyMapper
         $date = fn ($d) => $d ? substr((string) $d, 0, 10).'T00:00:00Z' : null;
 
         $client = $this->clients->map($partner);
-        $client['addressState'] = NaicomCodeMap::lookup('NIGERIAN_STATES', $partner->state_code ?? null);
         $client['addressCountry'] = $client['addressState'] ? 'NGA' : null;
         foreach ($this->preflight->check($client) as $i) {
             $issues[] = ['field' => 'client.'.$i['field'], 'code' => $i['code'], 'severity' => $i['severity']];

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Naicom\Mapping\ClientMapper;
+use App\Services\Naicom\Mapping\DefaultClientMapping;
 use App\Services\Naicom\Preflight\ClientPreflight;
 use Tests\TestCase;
 
@@ -25,7 +26,7 @@ class NaicomPreflightTest extends TestCase
 
     public function test_mapping_uses_naicom_client_type_codes(): void
     {
-        $m = new ClientMapper;
+        $m = new ClientMapper(DefaultClientMapping::rows());
         $this->assertSame('I', $m->map((object) ['name' => 'A B', 'is_company' => false, 'gender' => 'male'])['clientType']);
         $this->assertSame('C', $m->map((object) ['name' => 'Acme', 'is_company' => true])['clientType']);
     }

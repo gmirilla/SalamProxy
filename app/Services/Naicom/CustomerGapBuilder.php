@@ -2,7 +2,6 @@
 
 namespace App\Services\Naicom;
 
-use App\Models\NaicomCodeMap;
 use App\Models\NaicomCustomerGap;
 use App\Services\Naicom\Mapping\ClientMapper;
 use App\Services\Naicom\Preflight\ClientPreflight;
@@ -19,12 +18,10 @@ class CustomerGapBuilder
      */
     public function rebuild(iterable $rows): int
     {
-        $states = NaicomCodeMap::query()->where('list', 'NIGERIAN_STATES')->pluck('naicom_value', 'local_value');
         $now = now();
         $gaps = [];
         foreach ($rows as $row) {
             $client = $this->mapper->map($row);
-            $client['addressState'] = $states[$row->state_code ?? ''] ?? null;
             $missing = [];
             foreach ($this->preflight->check($client) as $issue) {
                 // Only things the customer (or their record) can fix; company code etc. is ours.

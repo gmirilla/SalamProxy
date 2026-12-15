@@ -49,4 +49,16 @@ class User extends Authenticatable implements FilamentUser
     {
         return in_array($this->role, [Role::Operations, Role::It], true);
     }
+
+    /** Edit and submit field mappings. */
+    public function canEditMappings(): bool
+    {
+        return $this->role === Role::It;
+    }
+
+    /** Approve or reject submitted field mappings. */
+    public function canApproveMappings(): bool
+    {
+        return $this->role === Role::Compliance;
+    }
 }

@@ -37,3 +37,13 @@
 - `php artisan naicom:refresh-data-gaps` rebuilds `naicom_customer_gaps` from approved policies of every class (Elite is read-only). The "Policies" button reads a customer's approved policies live from Odoo (logged). Data is fixed in Odoo, then refreshed with the "Refresh from Odoo" button (Operations and IT) or the command. Schedule it nightly on the VPS.
 - Admin panel "Needs customer data": all roles view (masked), reveal is logged; Operations and IT can export CSV (logged in `pii_access_logs`). Export permission is an assumption to confirm.
 - The app database now holds customer name, phone and email for the queued customers: restrict and back it up accordingly.
+
+## Field mapping screen (built 2026-12-15, client payload)
+Panel: **Field mappings**. For each NAICOM client field a person picks a source: an Elite field from an approved list, a fixed value, a code map, or a setting; plus an optional rule (trim, phone, date, gender, client type) and "individuals only / companies only".
+
+- **Workflow:** IT starts a draft from the active mapping, edits it, previews it on a real customer (masked) and submits it. Compliance approves (it becomes active, the old one retired) or rejects with a reason. Nobody approves their own submission. Only one draft is open at a time. Roles are checked in `MappingWorkflow`, not just hidden in the screen.
+- **Safe by design:** no SQL or expressions can be typed in. The selectable Elite fields, settings, rules and code lists are fixed in `config/naicom_fields.php`, `MappingRules` and the code-map lists, and every draft is validated against them before it can be submitted. Required NAICOM fields that are not mapped show as warnings for the approver.
+- **History:** every version is kept, with who did what and when. "Start a new draft from this version" rolls back (still needs approval). Saved dry runs record the client mapping version used (`naicom_submissions.mapping_version`).
+- **Version 1** reproduces the previous hard-coded behaviour; on the real data the pre-flight results are identical.
+- **Still code, not screen:** new Elite tables or joins, new NAICOM endpoints, the order of steps. Policy and vehicle payloads (motor, cargo, group life) are not yet mapped this way; the client payload is the pilot.
+- Unmapped required fields on today's default: sector (corporate clients). Elite has no sector data; decide on a fixed value or an Elite field.

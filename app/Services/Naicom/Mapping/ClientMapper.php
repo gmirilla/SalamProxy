@@ -2,13 +2,20 @@
 
 namespace App\Services\Naicom\Mapping;
 
+use App\Models\NaicomMappingProfile;
+
 /**
- * Maps an Elite res_partner row to NAICOM's client shape. Pure: no I/O.
- * Code-list values (gender, state, clientType) are provisional until the
- * NAICOM code lists are mapped; see docs/naicom-sync-plan.md.
+ * Maps an Elite res_partner row to NAICOM's client shape using the ACTIVE mapping profile
+ * (edited and approved in the admin panel). Code-list values still come from the code maps.
  */
 class ClientMapper
 {
+    /** @param list<array<string,mixed>>|null $definition null = the active profile, read once */
+    public function __construct(private ?array $definition = null, private ?MappingEngine $engine = null)
+    {
+        $this->engine ??= new MappingEngine;
+    }
+
     public static function normalizePhone(?string $raw): ?string
     {
         $d = preg_replace('/\D+/', '', (string) $raw);
@@ -24,33 +31,14 @@ class ClientMapper
         return $d;
     }
 
+    public function definition(): array
+    {
+        return $this->definition ??= NaicomMappingProfile::active('client')->definition;
+    }
+
     /** @param object|array $p partner row */
     public function map(object|array $p): array
     {
-        $p = (object) $p;
-        $corporate = (bool) ($p->is_company ?? false);
-        $clean = fn ($v) => ($v = trim((string) $v)) === '' ? null : $v;
-        $first = $clean($p->firstname ?? null);
-        $last = $clean($p->lastname ?? null);
-        $name = $clean($p->name ?? null);
-        $gender = strtolower((string) ($p->gender ?? ''));
-
-        return [
-            'clientType' => $corporate ? 'C' : 'I',
-            'firstName' => $corporate ? null : $first,
-            'surname' => $corporate ? null : $last,
-            'fullName' => $name ?? trim("$first $last"),
-            'gender' => in_array($gender, ['male', 'female'], true) ? strtoupper($gender) : null,
-            'birthday' => $corporate ? null : ($clean($p->dob ?? null)),
-            'nin' => $clean($p->x_national_Id_number ?? null),
-            'bvn' => $clean($p->bvn ?? null),
-            'cacRegNo' => $clean($p->x_cac ?? null),
-            'clientEmail' => $clean($p->email ?? null),
-            'clientPhoneNo' => self::normalizePhone($p->phone ?? $p->mobile ?? null),
-            // Need NAICOM code lists (NIGERIAN_STATES, SECTOR) - not mapped yet, so preflight blocks until they are.
-            'addressState' => null,
-            'sector' => null,
-            'primaryCompany' => config('naicom.company_code'),
-        ];
+        return $this->engine->apply($this->definition(), $p);
     }
 }
